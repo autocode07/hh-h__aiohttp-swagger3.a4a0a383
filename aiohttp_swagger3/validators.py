@@ -449,7 +449,7 @@ class Discriminator(Validator):
         if validator_index is None:
             mapping_schema_name = self.discriminator.mapping.get(schema_name)
             if mapping_schema_name is None:
-                keys = list(self.discriminator.mapping.keys() | self.mapping.keys())
+                keys = list(self.discriminator.mapping.keys() & self.mapping.keys())
                 raise ValidatorError(
                     {self.discriminator.property_name: f"must be one of {keys}"}
                 )
