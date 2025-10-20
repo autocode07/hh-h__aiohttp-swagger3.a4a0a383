@@ -125,7 +125,7 @@ class Integer(Validator):
 
 
 @attr.attrs(slots=True, frozen=True, eq=False, hash=False, auto_attribs=True)
-class Number(Validator):
+class Number():
     format: NumberFormat = attr.attrib(converter=NumberFormat)
     minimum: Optional[float] = None
     maximum: Optional[float] = None
