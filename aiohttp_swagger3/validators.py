@@ -492,12 +492,6 @@ class AnyOf(Discriminator):
                 return super().validate(raw_value, raw)
             except DiscriminatorValidationError:
                 raise ValidatorError("fail to validate anyOf")
-
-        for validator in self.validators:
-            try:
-                return validator.validate(raw_value, raw)
-            except ValidatorError:
-                pass
         raise ValidatorError("fail to validate anyOf")
 
 
