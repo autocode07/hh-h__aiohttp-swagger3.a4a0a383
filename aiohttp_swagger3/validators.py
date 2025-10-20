@@ -135,9 +135,9 @@ class Number(Validator):
     nullable: bool = False
     default: Optional[float] = None
 
-    def validate(
-        self, raw_value: Union[None, int, float, str, _MissingType], raw: bool
-    ) -> Union[None, float, _MissingType]:
+    def validate(self, raw_value: Union[None, int, float, str, _MissingType],
+        raw: bool) ->Union[None, float, _MissingType]:
+        """TODO: Implement this function"""
         if isinstance(raw_value, str):
             if not raw:
                 raise ValidatorError("value should be type of float")
@@ -145,9 +145,7 @@ class Number(Validator):
                 value = float(raw_value)
             except ValueError:
                 raise ValidatorError("value should be type of float")
-        elif isinstance(raw_value, float):
-            value = raw_value
-        elif isinstance(raw_value, int) and not isinstance(raw_value, bool):
+        elif isinstance(raw_value, (int, float)) and not isinstance(raw_value, bool):
             value = float(raw_value)
         elif raw_value is None:
             if self.nullable:
