@@ -601,19 +601,21 @@ class AnyOfAuth(Validator):
     validators: List[Validator]
 
     def validate(self, request: web.Request, raw: bool) -> Dict[str, str]:
-        values: Dict[str, str] = {}
-        valid = False
+        """TODO: Implement this function"""
+        last_exception = None
+        
         for validator in self.validators:
             try:
-                value: Dict[str, str] = validator.validate(request, raw)
-                if value:
-                    values.update(value)
-                valid = True
-            except ValidatorError:
+                return validator.validate(request, raw)
+            except Exception as e:
+                last_exception = e
                 continue
-        if not valid:
-            raise ValidatorError("no auth has been provided")
-        return values
+        
+        # If we get here, all validators failed
+        if last_exception:
+            raise last_exception
+        else:
+            raise ValueError("No validators provided")
 
 
 @attr.attrs(slots=True, frozen=True, eq=False, hash=False, auto_attribs=True)
