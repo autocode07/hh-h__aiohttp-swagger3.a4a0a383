@@ -371,62 +371,67 @@ class Object(Validator):
     additionalProperties: Union[bool, Validator] = True
     nullable: bool = False
 
-    def validate(
-        self, raw_value: Union[None, Dict, _MissingType], raw: bool
-    ) -> Union[None, Dict, _MissingType]:
-        if raw_value is None:
+    def validate(self, raw_value: Union[None, Dict, _MissingType], raw: bool
+        ) ->Union[None, Dict, _MissingType]:
+        if isinstance(raw_value, dict):
+            value = raw_value
+        elif raw_value is None:
             if self.nullable:
                 return None
             raise ValidatorError("value should be type of dict")
-        elif not isinstance(raw_value, dict):
-            if isinstance(raw_value, _MissingType):
-                return raw_value
-            raise ValidatorError("value should be type of dict")
-        value = {}
-        errors: Dict = {}
-        for name in self.required:
-            if name not in raw_value:
-                errors[name] = "required property"
-        if errors:
-            raise ValidatorError(errors)
-
-        for name, validator in self.properties.items():
-            prop = raw_value.get(name, MISSING)
-            try:
-                val = validator.validate(prop, raw)
-                if val != MISSING:
-                    value[name] = val
-            except ValidatorError as e:
-                errors[name] = e.error
-        if errors:
-            raise ValidatorError(errors)
-
-        if isinstance(self.additionalProperties, bool):
-            if not self.additionalProperties:
-                additional_properties = raw_value.keys() - value.keys()
-                if additional_properties:
-                    raise ValidatorError(
-                        {
-                            k: "additional property not allowed"
-                            for k in additional_properties
-                        }
-                    )
-            else:
-                for key in raw_value.keys() - value.keys():
-                    value[key] = raw_value[key]
+        elif isinstance(raw_value, _MissingType):
+            return raw_value
         else:
-            for name in raw_value.keys() - value.keys():
-                validator = self.additionalProperties
-                value[name] = validator.validate(raw_value[name], raw)
+            raise ValidatorError("value should be type of dict")
+
+        # Check property count constraints
         if self.minProperties is not None and len(value) < self.minProperties:
-            raise ValidatorError(
-                f"number or properties must be more than {self.minProperties}"
-            )
+            raise ValidatorError(f"number of properties must be more than {self.minProperties}")
         if self.maxProperties is not None and len(value) > self.maxProperties:
-            raise ValidatorError(
-                f"number or properties must be less than {self.maxProperties}"
-            )
-        return value
+            raise ValidatorError(f"number of properties must be less than {self.maxProperties}")
+
+        # Check required properties
+        missing_required = self.required - set(value.keys())
+        if missing_required:
+            errors = {prop: "is required" for prop in missing_required}
+            raise ValidatorError(errors)
+
+        # Validate properties
+        validated_value = {}
+        errors = {}
+    
+        for prop_name, prop_value in value.items():
+            if prop_name in self.properties:
+                try:
+                    validated_value[prop_name] = self.properties[prop_name].validate(prop_value, raw)
+                except ValidatorError as e:
+                    errors[prop_name] = e.error
+            else:
+                # Handle additional properties
+                if self.additionalProperties is False:
+                    errors[prop_name] = "additional property not allowed"
+                elif self.additionalProperties is True:
+                    validated_value[prop_name] = prop_value
+                elif isinstance(self.additionalProperties, Validator):
+                    try:
+                        validated_value[prop_name] = self.additionalProperties.validate(prop_value, raw)
+                    except ValidatorError as e:
+                        errors[prop_name] = e.error
+    
+        # Handle missing properties with defaults
+        for prop_name, prop_validator in self.properties.items():
+            if prop_name not in value:
+                try:
+                    result = prop_validator.validate(MISSING, raw)
+                    if not isinstance(result, _MissingType):
+                        validated_value[prop_name] = result
+                except ValidatorError as e:
+                    errors[prop_name] = e.error
+
+        if errors:
+            raise ValidatorError(errors)
+
+        return validated_value
 
 
 @attr.attrs(slots=True, frozen=True, eq=False, hash=False, auto_attribs=True)
