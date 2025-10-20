@@ -141,10 +141,6 @@ class Number(Validator):
         if isinstance(raw_value, str):
             if not raw:
                 raise ValidatorError("value should be type of float")
-            try:
-                value = float(raw_value)
-            except ValueError:
-                raise ValidatorError("value should be type of float")
         elif isinstance(raw_value, float):
             value = raw_value
         elif isinstance(raw_value, int) and not isinstance(raw_value, bool):
