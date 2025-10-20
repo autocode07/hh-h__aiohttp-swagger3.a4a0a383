@@ -430,7 +430,7 @@ class Object(Validator):
 
 
 @attr.attrs(slots=True, frozen=True, eq=False, hash=False, auto_attribs=True)
-class Discriminator(Validator):
+class Discriminator():
     validators: List[Validator]
     discriminator: Optional[DiscriminatorObject] = attr.attrib(
         converter=to_discriminator
